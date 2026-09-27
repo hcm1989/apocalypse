@@ -1,0 +1,19 @@
+# Example systemd unit — Helder installs; bots do not flash or SSH-apply.
+# Adjust WorkingDirectory / ExecStart paths to where Helder placed the repo
+# (e.g. /opt/apocalypse). Requires .env with MQTT_* next to the unit's EnvironmentFile.
+
+[Unit]
+Description=Apocalypse v0.22 MQTT status hello (qe/apocalypse/status)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/apocalypse
+EnvironmentFile=/opt/apocalypse/.env
+ExecStart=/opt/apocalypse/.venv/bin/python /opt/apocalypse/status_hello.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
