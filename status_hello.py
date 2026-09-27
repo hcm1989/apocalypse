@@ -57,27 +57,28 @@ def build_client() -> mqtt.Client:
 
     client_id = env("MQTT_CLIENT_ID", "qe-apocalypse-status") or "qe-apocalypse-status"
 
+    # VERSION1 pinned for compatibility with paho-mqtt 2.x on the Jetson
+    # (VERSION2 + int(reason_code) raised TypeError during the prove).
     client = mqtt.Client(
-        mqtt.CallbackAPIVersion.VERSION2,
+        callback_api_version=mqtt.CallbackAPIVersion.VERSION1,
         client_id=client_id,
         clean_session=True,
     )
     client.username_pw_set(user, password)
     client.will_set(TOPIC, payload=PAYLOAD_OFFLINE, qos=QOS, retain=True)
 
-    def on_connect(client, userdata, flags, reason_code, properties=None):
-        # VERSION2: reason_code is ReasonCode; .is_failure / int()
-        rc = int(reason_code)
+    def on_connect(client, userdata, flags, rc):
+        # VERSION1: rc is a plain int (0 = success).
         if rc != 0:
-            log.error("Connect failed: %s", reason_code)
+            log.error("Connect failed: rc=%s", rc)
             return
         log.info("Connected to %s:%s — publishing birth %s", host, port, PAYLOAD_ONLINE)
         info = client.publish(TOPIC, PAYLOAD_ONLINE, qos=QOS, retain=True)
         if info.rc != mqtt.MQTT_ERR_SUCCESS:
             log.error("Birth publish failed rc=%s", info.rc)
 
-    def on_disconnect(client, userdata, flags, reason_code, properties=None):
-        log.warning("Disconnected: %s", reason_code)
+    def on_disconnect(client, userdata, rc):
+        log.warning("Disconnected: rc=%s", rc)
 
     client.on_connect = on_connect
     client.on_disconnect = on_disconnect
